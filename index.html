@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConversioneExcelGratis – Converti XLSX in CSV e CSV in XLSX</title>
+<meta name="description" content="Converti gratis file Excel (XLSX) in CSV e CSV in XLSX direttamente nel browser. Nessuna registrazione, i file non lasciano il tuo computer.">
+<!-- Dopo l'approvazione AdSense: incolla qui lo script fornito da Google (e il meta google-adsense-account) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #D6EDFC; --ink: #1C2826; --muted: #4F6270;
+    --grid: #BCD3E3; --head: #EAF4FB; --green: #1E6B44; --select: #F1D257;
+    --surface: #FFFFFF;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 1.0625rem/1.6 "Atkinson Hyperlegible", system-ui, sans-serif;
+  }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font: 700 clamp(2rem, 6vw, 3.1rem)/1.05 "Familjen Grotesk", system-ui, sans-serif; margin: 0 0 .75rem; letter-spacing: -.02em; }
+  h2 { font: 500 1.35rem/1.2 "Familjen Grotesk", system-ui, sans-serif; margin: 2.5rem 0 .5rem; }
+  p { margin: 0 0 1rem; max-width: 62ch; }
+  .lead { color: var(--muted); }
+
+  /* L'area di caricamento è disegnata come un foglio di calcolo */
+  .sheet { margin: 2rem 0 1rem; border: 1px solid var(--grid); background: var(--surface); }
+  .cols { display: grid; grid-template-columns: 2.5rem repeat(4, 1fr); background: var(--head); border-bottom: 1px solid var(--grid); font-size: .8rem; color: var(--muted); }
+  .cols span { padding: .2rem 0; text-align: center; border-left: 1px solid var(--grid); }
+  .cols span:first-child { border-left: 0; }
+  .drop {
+    display: grid; grid-template-columns: 2.5rem 1fr; min-height: 11rem; cursor: pointer;
+  }
+  .rows { background: var(--head); border-right: 1px solid var(--grid); font-size: .8rem; color: var(--muted); display: flex; flex-direction: column; }
+  .rows span { flex: 1; display: grid; place-items: center; border-top: 1px solid var(--grid); }
+  .rows span:first-child { border-top: 0; }
+  .cell {
+    display: grid; place-items: center; text-align: center; padding: 1.5rem;
+    outline: 2px solid transparent; outline-offset: -4px; transition: outline-color .15s, background .15s;
+  }
+  .drop:hover .cell, .drop:focus-visible .cell, .drop.over .cell { outline-color: var(--green); }
+  .drop.over .cell { background: color-mix(in srgb, var(--select) 25%, transparent); }
+  .drop:focus-visible { outline: none; }
+  .cell strong { display: block; font-size: 1.15rem; }
+  .cell small { color: var(--muted); }
+
+  .options { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; margin: 1rem 0; }
+  label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }
+  select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); padding: .4rem .5rem; border-radius: 3px; }
+  .check { display: flex; gap: .4rem; align-items: center; }
+  button {
+    font: 700 1rem "Atkinson Hyperlegible", sans-serif; color: #fff; background: var(--green);
+    border: 0; border-radius: 3px; padding: .7rem 1.2rem; cursor: pointer;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--select); outline-offset: 2px; }
+  #status { min-height: 1.6em; font-weight: 700; }
+  #status.error { color: #C0392B; }
+  #downloads a { display: inline-block; margin: .25rem 1rem .25rem 0; color: var(--green); font-weight: 700; }
+
+  .ad-slot { margin: 2rem 0; min-height: 90px; border: 1px dashed var(--grid); display: grid; place-items: center; color: var(--muted); font-size: .8rem; }
+  footer { border-top: 1px solid var(--grid); margin-top: 3rem; padding-top: 1rem; font-size: .9rem; color: var(--muted); }
+  footer a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Converti Excel in CSV, e CSV in Excel</h1>
+  <p class="lead">Gratis, senza registrazione. La conversione avviene nel tuo browser: i file non vengono caricati su nessun server.</p>
+
+  <div class="sheet">
+    <div class="cols" aria-hidden="true"><span></span><span>A</span><span>B</span><span>C</span><span>D</span></div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Scegli un file XLSX o CSV da convertire">
+      <div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+      <div class="cell">
+        <div>
+          <strong id="fileLabel">Trascina qui un file .xlsx o .csv</strong>
+          <small>oppure fai clic per sceglierlo</small>
+        </div>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+
+  <div class="options">
+    <label id="sheetWrap" hidden>Foglio da convertire
+      <select id="sheet"></select>
+    </label>
+    <label>Separatore CSV
+      <select id="sep">
+        <option value=";">Punto e virgola ( ; ) – Excel italiano</option>
+        <option value=",">Virgola ( , ) – formato internazionale</option>
+        <option value="&#9;">Tabulazione</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="bom" checked> Accenti corretti in Excel (UTF‑8 con BOM)</label>
+    <button id="convert" disabled>Converti</button>
+  </div>
+  <p id="status" role="status"></p>
+  <div id="downloads"></div>
+
+  <!-- Spazio pubblicitario: sostituisci con il blocco annunci AdSense -->
+  <div class="ad-slot">Work in progress :)</div>
+
+  <h2>Come funziona</h2>
+  <p>Scegli un file: se è un XLSX ottieni un CSV per il foglio selezionato (o per tutti i fogli); se è un CSV ottieni un file XLSX. Per i CSV da aprire con Excel in italiano conviene il punto e virgola, perché la virgola è usata per i decimali.</p>
+
+  <footer>
+    ConversioneExcelGratis · <a href="privacy.html">Privacy e cookie</a> · <a href="contatti.html">Contatti</a>
+  </footer>
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let wb = null, kind = null, baseName = "file";
+
+  const setStatus = (msg, err = false) => { $("status").textContent = msg; $("status").className = err ? "error" : ""; };
+
+  function guessSep(text) {
+    const line = text.split(/\r?\n/)[0] || "";
+    const counts = { ";": line.split(";").length, ",": line.split(",").length, "\t": line.split("\t").length };
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  async function load(file) {
+    $("downloads").innerHTML = ""; setStatus("");
+    const ext = file.name.split(".").pop().toLowerCase();
+    baseName = file.name.replace(/\.[^.]+$/, "");
+    try {
+      if (ext === "csv") {
+        const text = await file.text();
+        const sep = guessSep(text);
+        $("sep").value = sep;
+        wb = XLSX.read(text, { type: "string", FS: sep, raw: true });
+        kind = "csv"; $("sheetWrap").hidden = true;
+        $("convert").textContent = "Converti in XLSX";
+      } else if (ext === "xlsx" || ext === "xls") {
+        wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+        kind = "xlsx";
+        $("sheet").innerHTML = wb.SheetNames.map((n, i) => `<option value="${i}">${n.replace(/</g, "&lt;")}</option>`).join("")
+          + (wb.SheetNames.length > 1 ? '<option value="all">Tutti i fogli (un CSV ciascuno)</option>' : "");
+        $("sheetWrap").hidden = false;
+        $("convert").textContent = "Converti in CSV";
+      } else {
+        throw new Error("Formato non supportato: scegli un file .xlsx o .csv.");
+      }
+      $("fileLabel").textContent = file.name;
+      $("convert").disabled = false;
+    } catch (e) {
+      wb = null; $("convert").disabled = true;
+      setStatus(e.message || "Il file non è leggibile. Controlla che non sia protetto da password o danneggiato.", true);
+    }
+  }
+
+  function addLink(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; a.textContent = "Scarica " + name;
+    $("downloads").appendChild(a);
+  }
+
+  $("convert").addEventListener("click", () => {
+    if (!wb) return;
+    $("downloads").innerHTML = "";
+    if (kind === "csv") {
+      const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      addLink(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), baseName + ".xlsx");
+      setStatus("Conversione completata.");
+    } else {
+      const sel = $("sheet").value;
+      const names = sel === "all" ? wb.SheetNames : [wb.SheetNames[+sel]];
+      const bom = $("bom").checked ? "\uFEFF" : "";
+      names.forEach(n => {
+        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[n], { FS: $("sep").value });
+        const suffix = names.length > 1 || wb.SheetNames.length > 1 ? "_" + n.replace(/[^\w-]+/g, "_") : "";
+        addLink(new Blob([bom + csv], { type: "text/csv;charset=utf-8" }), baseName + suffix + ".csv");
+      });
+      setStatus(names.length > 1 ? `Creati ${names.length} file CSV.` : "Conversione completata.");
+    }
+  });
+
+  const drop = $("drop");
+  drop.addEventListener("click", () => $("file").click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+  $("file").addEventListener("change", e => e.target.files[0] && load(e.target.files[0]));
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => e.dataTransfer.files[0] && load(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>
